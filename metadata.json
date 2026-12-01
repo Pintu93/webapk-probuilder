@@ -1,0 +1,6 @@
+{
+  "name": "CHHATTISGARH FIRE: Procedural Chronicles",
+  "description": "Real-time procedural 3D battle royale and open-world game with integrated AI narrative direction, live voice tactical radio, high-thinking campaign planning, visual recon generation, and cloud persistence.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

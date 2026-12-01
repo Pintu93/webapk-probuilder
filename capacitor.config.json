@@ -1,0 +1,13 @@
+{
+  "appId": "com.studio.reactexample",
+  "appName": "CG FIRE",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#050814"
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

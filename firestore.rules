@@ -1,0 +1,429 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidPlayerId(val) {
+      return val is string && val.size() >= 6 && val.size() <= 24 && val.matches('^CGF-[A-Z0-9]{4,20}$');
+    }
+
+    function isValidClan(val) {
+      return val is string && val.size() <= 24;
+    }
+
+    function isValidRequestStatus(val) {
+      return val is string && val.size() <= 16 && val in ['pending', 'accepted', 'declined'];
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidHero(val) {
+      return val is string && val.size() <= 32 && val in [
+        'cyber_frost', 'royal_dj', 'blue_phantom', 'crimson_ember', 'vanguard_recon',
+        'aero_bot', 'alien_nova', 'crimson_titan', 'maya_mechanic',
+        'sakura_rose', 'blossom_valkyrie', 'ribbon_nova'
+      ];
+    }
+
+    function isValidVehicle(val) {
+      return val is string && val.size() <= 32 && val in [
+        'harvester', 'backhoe', 'tractor', 'dumper', 'train', 'firetruck',
+        'carbon_v12', 'aero_p1', 'concept_gt', 'airplane', 'helicopter',
+        'bus', 'magic_broom', 'magic_carpet', 'ufo_saucer', 'boat'
+      ];
+    }
+
+    function isValidSkin(val) {
+      return val is string && val.size() <= 32 && val in ['dragon_gold', 'matte', 'cyber_neon', 'crimson_fury'];
+    }
+
+    function isValidBiome(val) {
+      return val is string && val.size() <= 32 && val in ['canyon_gold', 'monsoon_lush', 'ember_dusk', 'night_ops'];
+    }
+
+    function isValidChronicleCategory(val) {
+      return val is string && val.size() <= 24 && val in ['dispatch', 'strategy', 'choice', 'match'];
+    }
+
+    function isValidMapId(val) {
+      return val is string && val.size() <= 32 && val in [
+        'shipwreck_canyon', 'factory', 'mill', 'clock_tower', 'rim_nam',
+        'flooded_depot', 'peak_manor', 'power_plant', 'coastal_base'
+      ];
+    }
+
+    function isValidGameMode(val) {
+      return val is string && val.size() <= 16 && val in ['BR', 'BLITZ', 'OPENWORLD'];
+    }
+
+    function isValidStatusText(val) {
+      return val is string && val.size() >= 1 && val.size() <= 24 && val in ['IN LOBBY', 'IN MATCH', 'OFFLINE'];
+    }
+
+    function isValidPlayerProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'callsign', 'level', 'xp', 'gold', 'diamonds',
+          'selectedHero', 'selectedVehicle', 'selectedSkin',
+          'worldSeed', 'biome', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'playerId', 'callsign', 'clan', 'level', 'xp', 'gold', 'diamonds',
+          'selectedHero', 'selectedVehicle', 'selectedSkin',
+          'worldSeed', 'biome', 'createdAt', 'updatedAt'
+        ])
+        && (!('playerId' in data) || isValidPlayerId(data.playerId))
+        && (!('clan' in data) || isValidClan(data.clan))
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.callsign is string && data.callsign.size() >= 1 && data.callsign.size() <= 32
+        && data.level is int && data.level >= 0 && data.level <= 999
+        && data.xp is int && data.xp >= 0 && data.xp <= 1000000
+        && data.gold is int && data.gold >= 0 && data.gold <= 10000000
+        && data.diamonds is int && data.diamonds >= 0 && data.diamonds <= 10000000
+        && isValidHero(data.selectedHero)
+        && isValidVehicle(data.selectedVehicle)
+        && isValidSkin(data.selectedSkin)
+        && data.worldSeed is string && data.worldSeed.size() >= 1 && data.worldSeed.size() <= 64
+        && isValidBiome(data.biome)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChronicleEntry(data) {
+      return data.keys().hasAll([
+          'uid', 'worldSeed', 'sector', 'category', 'headline', 'body', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'worldSeed', 'sector', 'category', 'headline', 'body', 'createdAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.worldSeed is string && data.worldSeed.size() >= 1 && data.worldSeed.size() <= 64
+        && data.sector is string && data.sector.size() >= 1 && data.sector.size() <= 48
+        && isValidChronicleCategory(data.category)
+        && data.headline is string && data.headline.size() >= 1 && data.headline.size() <= 140
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 2000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMatchRecord(data) {
+      return data.keys().hasAll([
+          'uid', 'mapId', 'mapName', 'mode', 'kills', 'deaths',
+          'victory', 'damageDealt', 'durationSec', 'xpEarned', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'mapId', 'mapName', 'mode', 'kills', 'deaths',
+          'victory', 'damageDealt', 'durationSec', 'xpEarned', 'createdAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isValidMapId(data.mapId)
+        && data.mapName is string && data.mapName.size() >= 1 && data.mapName.size() <= 48
+        && isValidGameMode(data.mode)
+        && data.kills is int && data.kills >= 0 && data.kills <= 100
+        && data.deaths is int && data.deaths >= 0 && data.deaths <= 1
+        && data.victory is bool
+        && data.damageDealt is int && data.damageDealt >= 0 && data.damageDealt <= 50000
+        && data.durationSec is int && data.durationSec >= 1 && data.durationSec <= 86400
+        && data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 100000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDirectoryProfile(data, pathPlayerId) {
+      return data.keys().hasAll([
+          'uid', 'playerId', 'callsign', 'level', 'selectedHero',
+          'online', 'statusText', 'lastSeenAt', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'playerId', 'callsign', 'clan', 'level', 'selectedHero',
+          'online', 'statusText', 'lastSeenAt', 'createdAt'
+        ])
+        && (!('clan' in data) || isValidClan(data.clan))
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isValidPlayerId(data.playerId)
+        && data.playerId == pathPlayerId
+        && data.callsign is string && data.callsign.size() >= 1 && data.callsign.size() <= 32
+        && data.level is int && data.level >= 0 && data.level <= 999
+        && isValidHero(data.selectedHero)
+        && data.online is bool
+        && isValidStatusText(data.statusText)
+        && data.lastSeenAt is timestamp
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFriendRequest(data, pathRequestId) {
+      return data.keys().hasAll([
+          'senderUid', 'senderPlayerId', 'senderCallsign',
+          'receiverUid', 'receiverPlayerId', 'receiverCallsign',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'senderUid', 'senderPlayerId', 'senderCallsign',
+          'receiverUid', 'receiverPlayerId', 'receiverCallsign',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.senderUid)
+        && isValidPlayerId(data.senderPlayerId)
+        && data.senderCallsign is string && data.senderCallsign.size() >= 1 && data.senderCallsign.size() <= 32
+        && isValidId(data.receiverUid)
+        && isValidPlayerId(data.receiverPlayerId)
+        && data.receiverCallsign is string && data.receiverCallsign.size() >= 1 && data.receiverCallsign.size() <= 32
+        && data.senderUid != data.receiverUid
+        && data.senderPlayerId != data.receiverPlayerId
+        && pathRequestId == data.senderPlayerId + '__' + data.receiverPlayerId
+        && isValidRequestStatus(data.status)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFriendEntry(data, pathOwnerUid, pathFriendId) {
+      return data.keys().hasAll([
+          'uid', 'friendPlayerId', 'friendUid', 'friendCallsign', 'requestId', 'addedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'friendPlayerId', 'friendUid', 'friendCallsign', 'requestId', 'addedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == pathOwnerUid
+        && isValidId(data.friendUid)
+        && data.friendUid != data.uid
+        && isValidPlayerId(data.friendPlayerId)
+        && data.friendPlayerId == pathFriendId
+        && data.friendCallsign is string && data.friendCallsign.size() >= 1 && data.friendCallsign.size() <= 32
+        && isValidId(data.requestId)
+        && data.requestId.size() >= 13 && data.requestId.size() <= 64
+        && data.addedAt is timestamp;
+    }
+
+    // PII-free public presence directory keyed strictly by Permanent Player ID (bounded search, no unbounded scraping)
+    match /directory/{playerId} {
+      allow get: if isSignedIn() && isValidId(playerId) && isValidPlayerId(playerId);
+      allow list: if isSignedIn()
+        && request.query.limit != null
+        && request.query.limit <= 50
+        && isValidPlayerId(resource.data.playerId)
+        && resource.data.callsign is string
+        && resource.data.callsign.size() >= 1
+        && resource.data.callsign.size() <= 32;
+      allow create: if isVerified()
+        && isValidId(playerId)
+        && isValidPlayerId(playerId)
+        && isValidDirectoryProfile(incoming(), playerId)
+        && incoming().createdAt == request.time
+        && incoming().lastSeenAt == request.time;
+      allow update: if isVerified()
+        && isValidId(playerId)
+        && isValidPlayerId(playerId)
+        && existing().uid == request.auth.uid
+        && isValidDirectoryProfile(incoming(), playerId)
+        && incoming().uid == existing().uid
+        && incoming().playerId == existing().playerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().lastSeenAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'callsign', 'clan', 'level', 'selectedHero', 'online', 'statusText', 'lastSeenAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Friend Requests with Pending -> Accepted / Declined state machine
+    match /friendRequests/{requestId} {
+      allow get: if isSignedIn()
+        && isValidId(requestId)
+        && (resource == null || existing().senderUid == request.auth.uid || existing().receiverUid == request.auth.uid);
+      allow list: if isSignedIn()
+        && (resource.data.senderUid == request.auth.uid || resource.data.receiverUid == request.auth.uid);
+      allow create: if isVerified()
+        && isValidId(requestId)
+        && isValidFriendRequest(incoming(), requestId)
+        && incoming().senderUid == request.auth.uid
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && exists(/databases/$(database)/documents/directory/$(incoming().senderPlayerId))
+        && get(/databases/$(database)/documents/directory/$(incoming().senderPlayerId)).data.uid == request.auth.uid
+        && exists(/databases/$(database)/documents/directory/$(incoming().receiverPlayerId))
+        && get(/databases/$(database)/documents/directory/$(incoming().receiverPlayerId)).data.uid == incoming().receiverUid;
+      allow update: if isVerified()
+        && isValidId(requestId)
+        && existing().status == 'pending'
+        && existing().receiverUid == request.auth.uid
+        && isValidFriendRequest(incoming(), requestId)
+        && incoming().status in ['accepted', 'declined']
+        && incoming().senderUid == existing().senderUid
+        && incoming().senderPlayerId == existing().senderPlayerId
+        && incoming().senderCallsign == existing().senderCallsign
+        && incoming().receiverUid == existing().receiverUid
+        && incoming().receiverPlayerId == existing().receiverPlayerId
+        && incoming().receiverCallsign == existing().receiverCallsign
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isVerified()
+        && isValidId(requestId)
+        && (
+          (existing().senderUid == request.auth.uid && existing().status in ['pending', 'declined', 'accepted'])
+          || (existing().receiverUid == request.auth.uid && existing().status in ['declined', 'accepted'])
+        );
+    }
+
+    // Strict owner-only private player profile (PII isolated)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidPlayerProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidPlayerProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Update loadout, clan & world seed
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'callsign', 'clan', 'selectedHero', 'selectedVehicle', 'selectedSkin', 'worldSeed', 'biome', 'updatedAt'
+          ])
+          ||
+          // Action 2: Update progression & currencies
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'level', 'xp', 'gold', 'diamonds', 'updatedAt'
+          ])
+          ||
+          // Action 3: Full profile sync (excluding immutable uid and createdAt)
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'callsign', 'clan', 'level', 'xp', 'gold', 'diamonds',
+            'selectedHero', 'selectedVehicle', 'selectedSkin', 'worldSeed', 'biome', 'updatedAt'
+          ])
+        );
+      allow delete: if false;
+
+      // Subcollection: AI Narrative Chronicles (Master Gate requires parent user doc)
+      match /chronicles/{chronicleId} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(chronicleId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow list: if isSignedIn()
+          && isOwner(userId)
+          && resource.data.uid == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(chronicleId)
+          && isOwner(userId)
+          && isValidChronicleEntry(incoming())
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isVerified()
+          && isValidId(userId)
+          && isValidId(chronicleId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
+
+      // Subcollection: Historical Match Stats (Master Gate requires parent user doc)
+      match /matches/{matchId} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(matchId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow list: if isSignedIn()
+          && isOwner(userId)
+          && resource.data.uid == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(matchId)
+          && isOwner(userId)
+          && isValidMatchRecord(incoming())
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isVerified()
+          && isValidId(userId)
+          && isValidId(matchId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
+
+      // Subcollection: Accepted Mutual Friends (Requires Atomic FriendRequest Acceptance)
+      match /friends/{friendPlayerId} {
+        allow get: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(friendPlayerId)
+          && isValidPlayerId(friendPlayerId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow list: if isSignedIn()
+          && isOwner(userId)
+          && resource.data.uid == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(friendPlayerId)
+          && isValidPlayerId(friendPlayerId)
+          && isValidFriendEntry(incoming(), userId, friendPlayerId)
+          && incoming().addedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && exists(/databases/$(database)/documents/friendRequests/$(incoming().requestId))
+          && get(/databases/$(database)/documents/friendRequests/$(incoming().requestId)).data.status == 'pending'
+          && get(/databases/$(database)/documents/friendRequests/$(incoming().requestId)).data.receiverUid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/friendRequests/$(incoming().requestId)).data.status == 'accepted'
+          && (
+            (
+              userId == get(/databases/$(database)/documents/friendRequests/$(incoming().requestId)).data.receiverUid
+              && incoming().friendUid == get(/databases/$(database)/documents/friendRequests/$(incoming().requestId)).data.senderUid
+              && friendPlayerId == get(/databases/$(database)/documents/friendRequests/$(incoming().requestId)).data.senderPlayerId
+            )
+            ||
+            (
+              userId == get(/databases/$(database)/documents/friendRequests/$(incoming().requestId)).data.senderUid
+              && incoming().friendUid == get(/databases/$(database)/documents/friendRequests/$(incoming().requestId)).data.receiverUid
+              && friendPlayerId == get(/databases/$(database)/documents/friendRequests/$(incoming().requestId)).data.receiverPlayerId
+            )
+          );
+        allow update: if false;
+        allow delete: if isVerified()
+          && isValidId(userId)
+          && isValidId(friendPlayerId)
+          && isValidPlayerId(friendPlayerId)
+          && (isOwner(userId) || existing().friendUid == request.auth.uid)
+          && exists(/databases/$(database)/documents/users/$(userId));
+      }
+    }
+  }
+}

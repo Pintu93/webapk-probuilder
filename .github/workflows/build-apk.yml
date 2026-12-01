@@ -1,0 +1,79 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17 (Android Gradle)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Web Dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Build Web Game
+        run: npm run build
+
+      - name: Install Capacitor & Android Platform
+        run: |
+          npm install --legacy-peer-deps @capacitor/core @capacitor/android
+          npm install --legacy-peer-deps -D @capacitor/cli
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Apply App Version, Orientation & Icon
+        run: |
+          sed -i 's/versionCode [0-9]*/versionCode 1/' android/app/build.gradle
+          sed -i 's/versionName "[^"]*"/versionName "1.0.0"/' android/app/build.gradle
+          sed -i 's/<activity/<activity android:screenOrientation="landscape"/' android/app/src/main/AndroidManifest.xml
+          # Enable Fullscreen Immersive Theme
+          sed -i 's/Theme.AppCompat.Light.DarkActionBar/Theme.AppCompat.NoActionBar/' android/app/src/main/res/values/styles.xml || true
+          if [ -f "assets/icon.png" ]; then
+            mkdir -p android/app/src/main/res/mipmap-xxxhdpi
+            cp assets/icon.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png || true
+            cp assets/icon.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png || true
+          fi
+
+      - name: Compile Debug APK with Gradle
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Rename Final APK
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk cg-fire-v1.0.0.apk
+
+      - name: Upload Downloadable APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cg-fire-v1.0.0-apk
+          path: cg-fire-v1.0.0.apk
+
+      - name: Publish Direct .APK Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="apk-v1.0.0-${{ github.run_number }}"
+          gh release create "$TAG" "cg-fire-v1.0.0.apk" --title "CG FIRE v1.0.0 (Build #${{ github.run_number }})" --notes "Compiled automatically by AI Studio to APK Converter Studio."

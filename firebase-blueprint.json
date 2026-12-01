@@ -1,0 +1,367 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Authenticated player's cloud-synced profile, rank progression, and 3D loadout preferences. Private PII isolated per user UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "playerId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 24,
+          "pattern": "^CGF-[A-Z0-9]+$"
+        },
+        "callsign": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "clan": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 24,
+          "description": "Optional clan affiliation tag or squad name."
+        },
+        "level": {
+          "type": "integer"
+        },
+        "xp": {
+          "type": "integer"
+        },
+        "gold": {
+          "type": "integer"
+        },
+        "diamonds": {
+          "type": "integer"
+        },
+        "selectedHero": {
+          "type": "string",
+          "enum": [
+            "cyber_frost", "royal_dj", "blue_phantom", "crimson_ember", "vanguard_recon",
+            "aero_bot", "alien_nova", "crimson_titan", "maya_mechanic",
+            "sakura_rose", "blossom_valkyrie", "ribbon_nova"
+          ],
+          "maxLength": 32
+        },
+        "selectedVehicle": {
+          "type": "string",
+          "enum": [
+            "harvester", "backhoe", "tractor", "dumper", "train", "firetruck",
+            "carbon_v12", "aero_p1", "concept_gt", "airplane", "helicopter",
+            "bus", "magic_broom", "magic_carpet", "ufo_saucer", "boat"
+          ],
+          "maxLength": 32
+        },
+        "selectedSkin": {
+          "type": "string",
+          "enum": ["dragon_gold", "matte", "cyber_neon", "crimson_fury"],
+          "maxLength": 32
+        },
+        "worldSeed": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "biome": {
+          "type": "string",
+          "enum": ["canyon_gold", "monsoon_lush", "ember_dusk", "night_ops"],
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "callsign", "level", "xp", "gold", "diamonds", "selectedHero", "selectedVehicle", "selectedSkin", "worldSeed", "biome", "createdAt", "updatedAt"]
+    },
+    "ChronicleEntry": {
+      "title": "ChronicleEntry",
+      "description": "AI-driven narrative dispatch, landmark discovery, or tactical mission log saved under a player's profile.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "worldSeed": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "sector": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "category": {
+          "type": "string",
+          "enum": ["dispatch", "strategy", "choice", "match"],
+          "maxLength": 24
+        },
+        "headline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "worldSeed", "sector", "category", "headline", "body", "createdAt"]
+    },
+    "MatchRecord": {
+      "title": "MatchRecord",
+      "description": "Historical combat performance record for a completed match, used to compute K/D ratio, most played map, and average damage stats.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mapId": {
+          "type": "string",
+          "enum": ["shipwreck_canyon", "factory", "mill", "clock_tower", "rim_nam", "flooded_depot", "peak_manor", "power_plant", "coastal_base"],
+          "maxLength": 32
+        },
+        "mapName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["BR", "BLITZ", "OPENWORLD"],
+          "maxLength": 16
+        },
+        "kills": {
+          "type": "integer"
+        },
+        "deaths": {
+          "type": "integer"
+        },
+        "victory": {
+          "type": "boolean"
+        },
+        "damageDealt": {
+          "type": "integer"
+        },
+        "durationSec": {
+          "type": "integer"
+        },
+        "xpEarned": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "mapId", "mapName", "mode", "kills", "deaths", "victory", "damageDealt", "durationSec", "xpEarned", "createdAt"]
+    },
+    "PublicDirectoryProfile": {
+      "title": "PublicDirectoryProfile",
+      "description": "PII-free public operator presence and lookup directory keyed by Permanent Player ID for friend discovery and online status.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "playerId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 24,
+          "pattern": "^CGF-[A-Z0-9]{4,20}$"
+        },
+        "callsign": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "clan": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 24,
+          "description": "Optional clan affiliation tag or squad name."
+        },
+        "level": {
+          "type": "integer"
+        },
+        "selectedHero": {
+          "type": "string",
+          "enum": [
+            "cyber_frost", "royal_dj", "blue_phantom", "crimson_ember", "vanguard_recon",
+            "aero_bot", "alien_nova", "crimson_titan", "maya_mechanic",
+            "sakura_rose", "blossom_valkyrie", "ribbon_nova"
+          ],
+          "maxLength": 32
+        },
+        "online": {
+          "type": "boolean"
+        },
+        "statusText": {
+          "type": "string",
+          "enum": ["IN LOBBY", "IN MATCH", "OFFLINE"],
+          "maxLength": 24
+        },
+        "lastSeenAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "playerId", "callsign", "level", "selectedHero", "online", "statusText", "lastSeenAt", "createdAt"]
+    },
+    "FriendEntry": {
+      "title": "FriendEntry",
+      "description": "Friend relationship edge owned by a user referencing an accepted friend by Permanent Player ID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "friendPlayerId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 24,
+          "pattern": "^CGF-[A-Z0-9]{4,20}$"
+        },
+        "friendUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "friendCallsign": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 13,
+          "maxLength": 64,
+          "pattern": "^CGF-[A-Z0-9]{4,20}__CGF-[A-Z0-9]{4,20}$"
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "friendPlayerId", "friendUid", "friendCallsign", "requestId", "addedAt"]
+    },
+    "FriendRequest": {
+      "title": "FriendRequest",
+      "description": "Friend request workflow record supporting pending, accepted, and declined states between sender and receiver.",
+      "type": "object",
+      "properties": {
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderPlayerId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 24,
+          "pattern": "^CGF-[A-Z0-9]{4,20}$"
+        },
+        "senderCallsign": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "receiverUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "receiverPlayerId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 24,
+          "pattern": "^CGF-[A-Z0-9]{4,20}$"
+        },
+        "receiverCallsign": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "declined"],
+          "maxLength": 16
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "senderUid", "senderPlayerId", "senderCallsign",
+        "receiverUid", "receiverPlayerId", "receiverCallsign",
+        "status", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Private player profile and progression document owned strictly by {userId}."
+    },
+    "/users/{userId}/chronicles/{chronicleId}": {
+      "schema": { "$ref": "#/entities/ChronicleEntry" },
+      "description": "Subcollection of AI-generated narrative dispatches and match chronicles owned strictly by {userId}."
+    },
+    "/users/{userId}/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/MatchRecord" },
+      "description": "Immutable historical match statistics owned strictly by {userId} for K/D, map frequency, and damage analytics."
+    },
+    "/users/{userId}/friends/{friendPlayerId}": {
+      "schema": { "$ref": "#/entities/FriendEntry" },
+      "description": "Owner-only friends list keyed by accepted friend Permanent Player ID."
+    },
+    "/directory/{playerId}": {
+      "schema": { "$ref": "#/entities/PublicDirectoryProfile" },
+      "description": "PII-free public presence directory keyed by Permanent Player ID for callsign/ID friend search and live online status."
+    },
+    "/friendRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/FriendRequest" },
+      "description": "Friend requests in pending, accepted, or declined states between sender and receiver."
+    }
+  }
+}
